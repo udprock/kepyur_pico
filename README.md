@@ -102,6 +102,8 @@ Android View 树 ─▶ VirtualDisplay 1280×840@240dpi ─▶ Presentation ─�
 
 ### 4.1 当前版本（0.1.0-pico.8）
 
+仓库地址：<https://github.com/udprock/kepyur_pico>　|　直接下载：<https://github.com/udprock/kepyur_pico/releases/tag/v0.1.0-pico.8>
+
 | 文件 | 包名 | 大小 | SHA-256 | 说明 |
 |---|---|---|---|---|
 | `dist\Kepyur-PICO4-OpenXR-0.1.0-p8.apk` | `com.kepyur.pico` | 3,681,192 B | `0a7d3a2d425356cf38654936ceb0f71a5a5455ea5e1a08021a72d65ea3bbeb1f` | 主版本（OpenXR，含录像/回放） |
