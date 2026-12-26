@@ -1,0 +1,8 @@
+Kepyur for PICO 4, unofficial local build, 2026-12-19. GPL-2.0.
+Based on gilankpam/kepyur v0.1.0 (aa1d4ef9c52c40589cb1e29ce98d954dcafedbb0).
+libkepyur.so is unmodified from kepyur-v0.1.0-android.apk.
+Changes: PICO OpenXR controller and display integration, API 29 compatibility,
+USB diagnostics, build and local tests. Source distributed alongside APK.
+OpenXR Loader 1.1.63, Khronos Group, Apache-2.0, https://github.com/KhronosGroup/OpenXR-SDK
+Kotlin standard library 2.1.21, JetBrains, Apache-2.0.
+See LICENSE and THIRD_PARTY_NOTICES.md.

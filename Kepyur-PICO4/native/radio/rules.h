@@ -1,0 +1,66 @@
+// The radio's rules, kept apart from the hardware so they can be tested: how a scan's sightings merge into the
+// list of pilots and what is watched next, when stream restarts count as an unstable USB link, signal bars from
+// the SNR. (An analog watch's gain: analog_gain.h.)
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <complex>
+#include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace kp {
+
+// A video signal a scan found.
+struct Pilot {
+  double hz = 0;         // carrier, as measured
+  std::string name;      // nearest standard channel ("R4"), "" if none
+  std::string std_name;  // NTSC / PAL
+  float snr_db = 0;      // the hump over the noise floor
+  int64_t seen_ms = 0;   // steady-clock ms of the last scan that saw it
+  int bars() const;      // 1..4
+};
+
+// Merge sightings into `list`. The same pilot (within 4 MHz) is replaced by the newer sighting unless that has over
+// 3 dB less SNR, then only seen_ms is updated. Sorted best first: most bars, then SNR.
+void merge_pilots(std::vector<Pilot> &list, const std::vector<Pilot> &found);
+
+// What to watch after a scan that began at scan_t0_ms; 0 = go idle. In order: the listed pilot within 4 MHz of
+// resume_hz (what was watched before the scan, or asked for); the best pilot seen in this scan; resume_hz itself if
+// > 0 (nothing there now, but it was asked for or being watched).
+double next_watch(const std::vector<Pilot> &list, double resume_hz, int64_t scan_t0_ms);
+
+// After a whole scan: the channel watched before it (resume_hz) is off the air when nothing within 4 MHz was seen
+// since scan_t0_ms. Then its row is dropped from `list` and true says not to resume it (next_watch with resume_hz 0:
+// the best of this scan, else idle).
+bool drop_gone(std::vector<Pilot> &list, double resume_hz, int64_t scan_t0_ms);
+
+// The chip's centre for an analog watch of a carrier at hz, streaming at fs (fpvDROID's off-centre tuning,
+// Radio::offset_centre). The chip tunes on a 5 MHz grid and takes out what lies at its centre (its DC: dc_restore.h),
+// which is in the video's swing with the centre nearest the carrier. At 40 MS/s: the centre whose distance from the
+// carrier is nearest kBeside40, either side (4.5 to 7.5 MHz then), which keeps the swing of any transmitter clear of
+// the DC and inside the stream's flat band. At 20 MS/s: the nearest one. The stream ends 10 MHz from its centre and no
+// place beside it serves every transmitter: one that clears a sync 1.2 MHz deep has the DC on the tip of one 2 MHz
+// deep (recorded: channel_filter.cpp tip_reach).
+inline constexpr double kBeside40 = 6e6;
+double analog_centre(double hz, double fs);
+
+// Stream restarts during a watch: unstable at 3 or more within the last 5 s.
+class FaultWindow {
+ public:
+  void add(int64_t now_ms);
+  bool unstable(int64_t now_ms) const;
+  void clear() { t_.clear(); }
+
+ private:
+  std::deque<int64_t> t_;
+};
+
+// 1..4 bars from the SNR: 15 dB -> 2, 25 -> 3, 35 -> 4.
+int snr_bars(float snr_db);
+
+}  // namespace kp

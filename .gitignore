@@ -1,0 +1,35 @@
+# pico4fpv project root — source release repo hygiene (never commit tools, build work, secrets or binaries)
+
+# toolchains / build work / outputs (project root only)
+/tools/
+/work/
+/outputs/
+/build-*/
+/dist/*.apk
+/dist/*.idsig
+*.apk
+*.idsig
+
+# signing keys and passwords (anywhere; never commit)
+local-test.p12
+local-test.password
+*.p12
+*.jks
+*.keystore
+
+# local logs / dumps at the root only (repo data files stay tracked)
+/*.log
+/*.csv
+/*.hprof
+
+# IDE/OS noise
+.idea/
+.vscode/
+*.iml
+.gradle/
+.cxx/
+node_modules/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

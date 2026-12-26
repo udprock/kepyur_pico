@@ -1,0 +1,36 @@
+diff --git a/native/jni/kepyur_jni.cpp b/native/jni/kepyur_jni.cpp
+index 6f2cbcf..fa94369 100644
+--- a/native/jni/kepyur_jni.cpp
++++ b/native/jni/kepyur_jni.cpp
+@@ -45,6 +45,9 @@ void file_sink(LogLevel l, const char *line) {
+ }
+ 
+ // ---- video output ----
++// PICO 4 port (pico/patches/kepyur-rowflip.patch): draw the picture's rows bottom-up (Native.setRowFlip). Needed
++// only where the headset's OpenXR runtime cannot flip the layer itself. Off by default: nothing changes elsewhere.
++std::atomic<bool> g_row_flip{false};
+ // Straight into the display's buffer where the window asks for it and the phone can (front_buffer.h), else a CPU
+ // copy into the window's queue.
+ class Renderer {
+@@ -140,9 +143,10 @@ private:
+         ANativeWindow_Buffer buf;
+         if (ANativeWindow_lock(win, &buf, nullptr) == 0) {
+           const int rows = std::min(h, buf.height), cols = std::min(w, buf.width);
++          const bool flip = g_row_flip.load();   // pico: only the source row is reversed; dst stays y
+           for (int y = 0; y < rows; y++)
+             std::memcpy(static_cast<uint32_t *>(buf.bits) + static_cast<size_t>(y) * buf.stride,
+-                        px.data() + static_cast<size_t>(y) * w * 4, static_cast<size_t>(cols) * 4);
++                        px.data() + static_cast<size_t>(flip ? rows - 1 - y : y) * w * 4, static_cast<size_t>(cols) * 4);
+           ANativeWindow_unlockAndPost(win);
+           shown = true;
+         }
+@@ -307,6 +311,9 @@ JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setSurface(JNIEnv *env, jclass
+ 
+ JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setStrips(JNIEnv *, jclass, jboolean on) { g_strips = on; }
+ 
++// PICO 4 port: flip the picture's rows (bottom-up) in the CPU copy path; ignored by the front-buffer path.
++JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setRowFlip(JNIEnv *, jclass, jboolean on) { g_row_flip = on; }
++
+ JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setBlindSpotRepair(JNIEnv *, jclass, jboolean on) {
+   if (g_radio) g_radio->set_blind_spot_repair(on);
+ }
